@@ -15,10 +15,7 @@ class PublishSanctumAuthCommand extends Command
     public function handle(): int
     {
         $this->info('This package requires laravel/sanctum and spatie/laravel-permission to be installed in the host application.');
-
-        $this->call('vendor:publish', [
-            '--provider' => 'Laravel\\Sanctum\\SanctumServiceProvider',
-        ]);
+        $this->comment('Do not publish Sanctum migrations if personal_access_tokens already exists.');
 
         foreach ([
             'laravel-auth-config',
