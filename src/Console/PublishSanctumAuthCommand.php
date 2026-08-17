@@ -4,6 +4,7 @@ namespace Laraverse\LaravelAuth\Console;
 
 use Illuminate\Console\Command;
 use Laraverse\LaravelAuth\Database\Seeders\LaravelAuthSeeder;
+use Laraverse\LaravelAuth\Support\AuthMigrationCleaner;
 use Throwable;
 
 class PublishSanctumAuthCommand extends Command
@@ -28,6 +29,8 @@ class PublishSanctumAuthCommand extends Command
                 '--tag' => $tag,
             ]);
         }
+
+        $this->cleanupPersonalAccessTokenMigrations();
 
         $this->newLine();
         $this->info('Next steps:');
@@ -54,5 +57,27 @@ class PublishSanctumAuthCommand extends Command
         $this->comment('Optional: php artisan permission:assign admin');
 
         return self::SUCCESS;
+    }
+
+    protected function cleanupPersonalAccessTokenMigrations(): void
+    {
+        $cleaner = new AuthMigrationCleaner($this->laravel['files']);
+        $removed = $cleaner->removeDuplicatePersonalAccessTokenMigrations();
+
+        if ($removed === []) {
+            return;
+        }
+
+        $this->newLine();
+        $this->warn('Removed duplicate personal_access_tokens migration(s) from database/migrations:');
+        foreach ($removed as $file) {
+            $this->line('  '.str_replace(base_path().DIRECTORY_SEPARATOR, '', $file));
+        }
+
+        if ($cleaner->personalAccessTokensTableExists()) {
+            $this->comment('Table personal_access_tokens already exists — Sanctum loads its migration from vendor. Do not publish Sanctum migrations to the app.');
+        } else {
+            $this->comment('Run php artisan migrate. Sanctum creates personal_access_tokens via vendor migrations.');
+        }
     }
 }

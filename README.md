@@ -31,7 +31,7 @@ php artisan publish:sanctum-auth --migrate --seed
 
 `--seed` runs `Laraverse\LaravelAuth\Database\Seeders\LaravelAuthSeeder` until you publish application seeders.
 
-Do not publish Sanctum’s `personal_access_tokens` migration if that table already exists.
+Do not publish Sanctum migrations to `database/migrations`. The package removes any `*personal_access_tokens*` migration files on publish; Sanctum creates that table from vendor.
 
 ### `publish:session-auth`
 

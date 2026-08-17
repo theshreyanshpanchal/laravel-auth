@@ -5,6 +5,7 @@ namespace Laraverse\LaravelAuth\Console;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Process;
 use Laraverse\LaravelAuth\Support\AuthCodePublisher;
+use Laraverse\LaravelAuth\Support\AuthMigrationCleaner;
 
 class PublishSessionAuthCommand extends Command
 {
@@ -27,6 +28,8 @@ class PublishSessionAuthCommand extends Command
         if ($published === []) {
             $this->comment('No new files were written. Re-run with --force to overwrite.');
         }
+
+        $this->cleanupPersonalAccessTokenMigrations();
 
         $this->requireHostDependencies();
 
@@ -62,6 +65,22 @@ class PublishSessionAuthCommand extends Command
 
         if ($result->errorOutput() !== '') {
             $this->line($result->errorOutput());
+        }
+    }
+
+    protected function cleanupPersonalAccessTokenMigrations(): void
+    {
+        $cleaner = new AuthMigrationCleaner($this->laravel['files']);
+        $removed = $cleaner->removeDuplicatePersonalAccessTokenMigrations();
+
+        if ($removed === []) {
+            return;
+        }
+
+        $this->newLine();
+        $this->warn('Removed duplicate personal_access_tokens migration(s) from database/migrations:');
+        foreach ($removed as $file) {
+            $this->line('  '.str_replace(base_path().DIRECTORY_SEPARATOR, '', $file));
         }
     }
 }
