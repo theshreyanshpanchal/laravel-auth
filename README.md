@@ -15,31 +15,26 @@ Those packages are required by this library and must be installed in the host ap
 
 ```bash
 composer require laraverse/laravel-auth
-php artisan publish:sanctum-auth
-php artisan publish:session-auth --force
+php artisan publish:sanctum-auth --force
 php artisan migrate
 php artisan db:seed --class=Database\\Seeders\\LaravelAuthSeeder
+composer remove laraverse/laravel-auth
 ```
 
 ### `publish:sanctum-auth`
 
-Publishes package config, migrations, RBAC JSON, and seeders. Optional flags:
+Copies **all Sanctum auth and RBAC source into the host app** (namespaces become `App\...`) so the code lives in your project. After this, you can remove the package and the APIs still work.
 
 ```bash
-php artisan publish:sanctum-auth --migrate --seed
+php artisan publish:sanctum-auth --force
+php artisan publish:sanctum-auth --force --migrate --seed
 ```
 
-`--seed` runs `Laraverse\LaravelAuth\Database\Seeders\LaravelAuthSeeder` until you publish application seeders.
+`--force` overwrites existing files (including `app/Models/User.php`). `--migrate` / `--seed` run after publishing.
 
-Do not publish Sanctum migrations to `database/migrations`. The package removes any `*personal_access_tokens*` migration files on publish; Sanctum creates that table from vendor.
+Duplicate `*personal_access_tokens*` files in `database/migrations` are deleted; Sanctum creates that table from vendor.
 
-### `publish:session-auth`
-
-Copies **all auth and RBAC source into the host app** (namespaces become `App\...`) so the code lives in your project instead of only under `vendor/`. Use `--force` to overwrite existing files.
-
-```bash
-php artisan publish:session-auth --force
-```
+`php artisan publish:session-auth` currently forwards to `publish:sanctum-auth` (session/web auth is not implemented).
 
 This publishes:
 
@@ -79,7 +74,7 @@ php artisan db:seed --class=Database\\Seeders\\LaravelAuthSeeder
 
 Yes — the app can keep working **without** `laraverse/laravel-auth` once the code is published.
 
-`publish:session-auth` copies auth/RBAC into `app/` and `routes/auth.php`, registers `AuthApiServiceProvider`, and adds **laravel/sanctum** and **spatie/laravel-permission** to the host `composer.json` (so Composer does not delete them when you remove this package).
+`publish:sanctum-auth` copies auth/RBAC into `app/` and `routes/auth.php`, registers `AuthApiServiceProvider`, and adds **laravel/sanctum** and **spatie/laravel-permission** to the host `composer.json` (so Composer does not delete them when you remove this package).
 
 Then:
 
@@ -91,7 +86,7 @@ Do **not** remove Sanctum or Spatie. Auth APIs, OTP, and RBAC then run only from
 
 ## User model
 
-If you do **not** run `publish:session-auth`, add these traits to your User model:
+If you do **not** run `publish:sanctum-auth`, add these traits to your User model:
 
 ```php
 use Illuminate\Auth\MustVerifyEmail;
@@ -108,7 +103,7 @@ class User extends Authenticatable implements MustVerifyEmailContract
 }
 ```
 
-After `publish:session-auth`, use the published `App\Models\User` (traits come from `App\Concerns`).
+After `publish:sanctum-auth`, use the published `App\Models\User` (traits come from `App\Concerns`).
 
 ## Auth guard
 
@@ -142,7 +137,7 @@ Seed roles and permissions **before** registering users.
 
 Prefix: `api/auth` (`LARAVERSE_AUTH_PREFIX`). Guest routes need no token. Protected routes use `Authorization: Bearer {token}`.
 
-Routes live in `routes/auth.php` after `publish:session-auth`.
+Routes live in `routes/auth.php` after `publish:sanctum-auth`.
 
 | Method | Path | Body | Auth |
 |---|---|---|---|
@@ -226,7 +221,7 @@ Error (`ApiResponse::errorResponse`):
 
 ## Postman
 
-After `publish:sanctum-auth` or `publish:session-auth`, import:
+After `publish:sanctum-auth`, import:
 
 `postman/Laravel-Auth.postman_collection.json`
 
