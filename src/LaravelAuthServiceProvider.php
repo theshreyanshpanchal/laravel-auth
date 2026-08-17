@@ -2,8 +2,11 @@
 
 namespace Laraverse\LaravelAuth;
 
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Laraverse\LaravelAuth\Console\PermissionAssignCommand;
 use Laraverse\LaravelAuth\Console\PublishSanctumAuthCommand;
 use Laraverse\LaravelAuth\Console\PublishSessionAuthCommand;
@@ -29,6 +32,7 @@ class LaravelAuthServiceProvider extends ServiceProvider
             config([
                 'permission.models.permission' => Permission::class,
                 'permission.models.role' => Role::class,
+                'sanctum.guard' => [],
             ]);
 
             if ($this->app->bound(\Spatie\Permission\PermissionRegistrar::class)) {
@@ -40,12 +44,23 @@ class LaravelAuthServiceProvider extends ServiceProvider
 
         $this->registerPublishing();
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->registerRateLimiters();
         $this->registerCommands();
 
         if (config('laravel-auth.load_package_routes', true)) {
             $this->registerMiddleware();
             $this->registerRoutes();
         }
+    }
+
+    protected function registerRateLimiters(): void
+    {
+        RateLimiter::for('laravel-auth-guest', function (Request $request) {
+            $maxAttempts = (int) config('laravel-auth.rate_limiting.guest.max_attempts', 10);
+            $decayMinutes = (int) config('laravel-auth.rate_limiting.guest.decay_minutes', 1);
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)->by($request->ip());
+        });
     }
 
     protected function registerPublishing(): void

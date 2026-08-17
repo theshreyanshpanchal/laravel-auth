@@ -77,6 +77,8 @@ class AuthCodePublisher
             database_path('factories/UserFactory.php')
         );
 
+        $published = array_merge($published, $this->publishTests());
+
         $this->registerApplicationProvider();
         $this->pointAuthUserModel();
 
@@ -100,6 +102,7 @@ class AuthCodePublisher
             $src.'/Enums' => app_path('Enums'),
             $src.'/Notifications' => app_path('Notifications'),
             $src.'/Concerns' => app_path('Concerns'),
+            $src.'/Exceptions' => app_path('Exceptions'),
             $src.'/Models' => app_path('Models'),
         ];
     }
@@ -187,6 +190,10 @@ class AuthCodePublisher
             'Laraverse\\LaravelAuth\\Enums\\' => 'App\\Enums\\',
             'namespace Laraverse\\LaravelAuth\\Models;' => 'namespace App\\Models;',
             'Laraverse\\LaravelAuth\\Models\\' => 'App\\Models\\',
+            'namespace Laraverse\\LaravelAuth\\Exceptions;' => 'namespace App\\Exceptions;',
+            'Laraverse\\LaravelAuth\\Exceptions\\' => 'App\\Exceptions\\',
+            'namespace Laraverse\\LaravelAuth\\Tests;' => 'namespace Tests;',
+            'Laraverse\\LaravelAuth\\Tests\\' => 'Tests\\',
             'Laraverse\\LaravelAuth\\' => 'App\\',
         ];
 
@@ -216,6 +223,13 @@ return [
 
     'load_package_routes' => false,
 
+    'rate_limiting' => [
+        'guest' => [
+            'max_attempts' => 10,
+            'decay_minutes' => 1,
+        ],
+    ],
+
     'otp' => [
         'length' => 6,
         'ttl_minutes' => 10,
@@ -244,6 +258,9 @@ use App\Http\Middleware\PermissionMiddleware;
 use App\Http\Middleware\RoleMiddleware;
 use App\Models\Permission;
 use App\Models\Role;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -256,9 +273,17 @@ class AuthApiServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        RateLimiter::for('laravel-auth-guest', function (Request $request) {
+            $maxAttempts = (int) config('laravel-auth.rate_limiting.guest.max_attempts', 10);
+            $decayMinutes = (int) config('laravel-auth.rate_limiting.guest.decay_minutes', 1);
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)->by($request->ip());
+        });
+
         config([
             'permission.models.permission' => Permission::class,
             'permission.models.role' => Role::class,
+            'sanctum.guard' => [],
         ]);
 
         if ($this->app->bound(\Spatie\Permission\PermissionRegistrar::class)) {
@@ -284,6 +309,33 @@ class AuthApiServiceProvider extends ServiceProvider
 }
 
 PHP;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function publishTests(): array
+    {
+        $published = [];
+
+        $published[] = $this->writeTransformedFile(
+            $this->packagePath('tests/AuthTestCase.php'),
+            base_path('tests/AuthTestCase.php')
+        );
+
+        foreach ($this->files->files($this->packagePath('tests/Feature')) as $file) {
+            $published[] = $this->writeTransformedFile(
+                $file->getPathname(),
+                base_path('tests/Feature/Auth/'.$file->getFilename())
+            );
+        }
+
+        $published[] = $this->writeTransformedFile(
+            $this->packagePath('tests/Pest.host.php'),
+            base_path('tests/Feature/Auth/Pest.php')
+        );
+
+        return array_filter($published);
     }
 
     protected function registerApplicationProvider(): void

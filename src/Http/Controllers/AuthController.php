@@ -6,6 +6,7 @@ namespace Laraverse\LaravelAuth\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Laraverse\LaravelAuth\Exceptions\RegistrationException;
 use Laraverse\LaravelAuth\Http\Requests\LoginRequest;
 use Laraverse\LaravelAuth\Http\Requests\RegisterRequest;
 use Laraverse\LaravelAuth\Http\Resources\UserResource;
@@ -23,7 +24,11 @@ class AuthController
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = $this->authService->register($request->validated());
+        try {
+            $user = $this->authService->register($request->validated());
+        } catch (RegistrationException $exception) {
+            return $this->errorResponse(422, $exception->getMessage());
+        }
 
         return $this->successResponse(
             201,
@@ -51,7 +56,7 @@ class AuthController
 
     public function logout(Request $request): JsonResponse
     {
-        $this->authService->logout($request->user());
+        $this->authService->logout($request->bearerToken());
 
         return $this->successResponse(200, 'Logged out successfully');
     }

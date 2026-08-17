@@ -6,12 +6,14 @@ use Laraverse\LaravelAuth\Http\Controllers\EmailVerificationController;
 use Laraverse\LaravelAuth\Http\Controllers\PasswordController;
 use Laraverse\LaravelAuth\Http\Controllers\ProfileController;
 
-Route::post('register', [AuthController::class, 'register']);
-Route::post('login', [AuthController::class, 'login']);
-Route::post('email/verify', [EmailVerificationController::class, 'verify']);
-Route::post('email/resend', [EmailVerificationController::class, 'resend']);
-Route::post('forgot-password', [PasswordController::class, 'forgot']);
-Route::post('reset-password', [PasswordController::class, 'reset']);
+Route::middleware('throttle:laravel-auth-guest')->group(function (): void {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::post('email/verify', [EmailVerificationController::class, 'verify']);
+    Route::post('email/resend', [EmailVerificationController::class, 'resend']);
+    Route::post('forgot-password', [PasswordController::class, 'forgot']);
+    Route::post('reset-password', [PasswordController::class, 'reset']);
+});
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('logout', [AuthController::class, 'logout']);

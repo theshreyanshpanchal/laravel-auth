@@ -18,6 +18,13 @@ return [
 
     'load_package_routes' => true,
 
+    'rate_limiting' => [
+        'guest' => [
+            'max_attempts' => 10,
+            'decay_minutes' => 1,
+        ],
+    ],
+
     'otp' => [
         'length' => 6,
         'ttl_minutes' => 10,

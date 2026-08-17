@@ -6,8 +6,11 @@ namespace Laraverse\LaravelAuth\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 use Laraverse\LaravelAuth\Enums\OtpPurpose;
+use Laraverse\LaravelAuth\Exceptions\RegistrationException;
 use Laraverse\LaravelAuth\Models\User;
 
 class AuthService
@@ -23,21 +26,27 @@ class AuthService
      */
     public function register(array $data): Model&Authenticatable
     {
-        $user = $this->userModel()::query()->create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => $data['password'],
-            'email_verified_at' => null,
-        ]);
+        return DB::transaction(function () use ($data) {
+            $user = $this->userModel()::query()->create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'email_verified_at' => null,
+            ]);
 
-        $this->roleAndPermissionService->assignUserRoleWithPermissions(
-            $user,
-            (string) config('laravel-auth.default_role', 'user')
-        );
+            $assigned = $this->roleAndPermissionService->assignUserRoleWithPermissions(
+                $user,
+                (string) config('laravel-auth.default_role', 'user')
+            );
 
-        $this->otpService->send($user->email, OtpPurpose::EMAIL_VERIFICATION);
+            if (! $assigned) {
+                throw new RegistrationException('Default role not found. Run LaravelAuthSeeder before registering users.');
+            }
 
-        return $user;
+            $this->otpService->send($user->email, OtpPurpose::EMAIL_VERIFICATION);
+
+            return $user;
+        });
     }
 
     /**
@@ -74,9 +83,13 @@ class AuthService
         ];
     }
 
-    public function logout(Authenticatable $user): void
+    public function logout(?string $accessToken): void
     {
-        $user->currentAccessToken()?->delete();
+        if ($accessToken === null) {
+            return;
+        }
+
+        PersonalAccessToken::findToken($accessToken)?->delete();
     }
 
     /**
