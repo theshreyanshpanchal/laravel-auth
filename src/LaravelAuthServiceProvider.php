@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Laraverse\LaravelAuth\Console\PermissionAssignCommand;
 use Laraverse\LaravelAuth\Console\PublishSanctumAuthCommand;
 use Laraverse\LaravelAuth\Console\PublishSessionAuthCommand;
+use Laraverse\LaravelAuth\Http\Middleware\ForcePasswordChangeMiddleware;
 use Laraverse\LaravelAuth\Http\Middleware\PermissionMiddleware;
 use Laraverse\LaravelAuth\Http\Middleware\RoleMiddleware;
 use Laraverse\LaravelAuth\Models\Permission;
@@ -35,6 +36,12 @@ class LaravelAuthServiceProvider extends ServiceProvider
                 'sanctum.guard' => [],
             ]);
 
+            $tokenExpiration = config('laravel-auth.token_expiration_minutes');
+
+            if ($tokenExpiration !== null) {
+                config(['sanctum.expiration' => (int) $tokenExpiration]);
+            }
+
             if ($this->app->bound(\Spatie\Permission\PermissionRegistrar::class)) {
                 $this->app->make(\Spatie\Permission\PermissionRegistrar::class)
                     ->setPermissionClass(Permission::class)
@@ -43,6 +50,7 @@ class LaravelAuthServiceProvider extends ServiceProvider
         });
 
         $this->registerPublishing();
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'laravel-auth');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->registerRateLimiters();
         $this->registerCommands();
@@ -51,6 +59,10 @@ class LaravelAuthServiceProvider extends ServiceProvider
             $this->registerMiddleware();
             $this->registerRoutes();
         }
+
+        if (config('laravel-auth.load_session_routes', true)) {
+            $this->registerSessionRoutes();
+        }
     }
 
     protected function registerRateLimiters(): void
@@ -58,6 +70,13 @@ class LaravelAuthServiceProvider extends ServiceProvider
         RateLimiter::for('laravel-auth-guest', function (Request $request) {
             $maxAttempts = (int) config('laravel-auth.rate_limiting.guest.max_attempts', 10);
             $decayMinutes = (int) config('laravel-auth.rate_limiting.guest.decay_minutes', 1);
+
+            return Limit::perMinutes($decayMinutes, $maxAttempts)->by($request->ip());
+        });
+
+        RateLimiter::for('laravel-auth-admin-login', function (Request $request) {
+            $maxAttempts = (int) config('laravel-auth.rate_limiting.admin_login.max_attempts', 5);
+            $decayMinutes = (int) config('laravel-auth.rate_limiting.admin_login.decay_minutes', 1);
 
             return Limit::perMinutes($decayMinutes, $maxAttempts)->by($request->ip());
         });
@@ -96,6 +115,7 @@ class LaravelAuthServiceProvider extends ServiceProvider
 
         $router->aliasMiddleware('role', RoleMiddleware::class);
         $router->aliasMiddleware('permission', PermissionMiddleware::class);
+        $router->aliasMiddleware('admin.force-password-change', ForcePasswordChangeMiddleware::class);
     }
 
     protected function registerCommands(): void
@@ -114,7 +134,17 @@ class LaravelAuthServiceProvider extends ServiceProvider
     protected function registerRoutes(): void
     {
         Route::middleware(config('laravel-auth.route_middleware', ['api']))
-            ->prefix(config('laravel-auth.route_prefix', 'api/auth'))
+            ->prefix(config('laravel-auth.route_prefix', 'api/v1/auth'))
             ->group(__DIR__.'/../routes/sanctum.php');
+    }
+
+    protected function registerSessionRoutes(): void
+    {
+        $this->registerMiddleware();
+
+        Route::middleware(config('laravel-auth.session.route_middleware', ['web']))
+            ->prefix(config('laravel-auth.session.route_prefix', 'admin'))
+            ->name('admin.')
+            ->group(__DIR__.'/../routes/session.php');
     }
 }

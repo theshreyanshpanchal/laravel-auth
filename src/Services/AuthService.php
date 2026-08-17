@@ -26,7 +26,7 @@ class AuthService
      */
     public function register(array $data): Model&Authenticatable
     {
-        return DB::transaction(function () use ($data) {
+        $user = DB::transaction(function () use ($data) {
             $user = $this->userModel()::query()->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -43,10 +43,14 @@ class AuthService
                 throw new RegistrationException('Default role not found. Run LaravelAuthSeeder before registering users.');
             }
 
-            $this->otpService->send($user->email, OtpPurpose::EMAIL_VERIFICATION);
+            DB::afterCommit(function () use ($user): void {
+                $this->otpService->send($user->email, OtpPurpose::EMAIL_VERIFICATION);
+            });
 
             return $user;
         });
+
+        return $user;
     }
 
     /**
@@ -56,10 +60,19 @@ class AuthService
     public function login(array $credentials): array
     {
         $user = $this->userModel()::query()
+            ->withTrashed()
             ->where('email', $credentials['email'])
             ->first();
 
         if (! $user || ! Hash::check($credentials['password'], $user->getAuthPassword())) {
+            return [
+                'error' => true,
+                'status' => 401,
+                'message' => 'Invalid credentials',
+            ];
+        }
+
+        if (method_exists($user, 'trashed') && $user->trashed()) {
             return [
                 'error' => true,
                 'status' => 401,
@@ -75,7 +88,14 @@ class AuthService
             ];
         }
 
-        $token = $user->createToken((string) config('laravel-auth.token_name'))->plainTextToken;
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        $abilities = config('laravel-auth.token_abilities', ['*']);
+
+        $token = $user->createToken(
+            (string) config('laravel-auth.token_name'),
+            is_array($abilities) ? $abilities : ['*']
+        )->plainTextToken;
 
         return [
             'user' => $user,

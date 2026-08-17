@@ -174,6 +174,27 @@ it('changes password for authenticated users', function () {
         ->assertOk();
 
     expect(Hash::check('new-password123', $user->fresh()->password))->toBeTrue();
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withHeader('Authorization', 'Bearer '.$token)
+        ->getJson(authUrl('profile'))
+        ->assertUnauthorized();
+});
+
+it('blocks login for soft deleted users', function () {
+    $user = User::factory()->verified()->create([
+        'email' => 'deleted@example.com',
+        'password' => 'password123',
+    ]);
+
+    app(RoleAndPermissionService::class)->assignUserRoleWithPermissions($user, 'user');
+    $user->delete();
+
+    postJson(authUrl('login'), [
+        'email' => 'deleted@example.com',
+        'password' => 'password123',
+    ])->assertUnauthorized();
 });
 
 it('logs out and revokes the current token', function () {
@@ -235,4 +256,6 @@ it('rolls back registration when default role is missing', function () {
     ])->assertUnprocessable();
 
     assertDatabaseMissing('users', ['email' => 'rollback@example.com']);
+
+    Notification::assertNothingSent();
 });

@@ -77,7 +77,7 @@ class AuthCodePublisher
             database_path('factories/UserFactory.php')
         );
 
-        $published = array_merge($published, $this->publishTests());
+        $published = array_merge($published, $this->publishSanctumTests());
 
         $this->registerApplicationProvider();
         $this->pointAuthUserModel();
@@ -165,6 +165,8 @@ class AuthCodePublisher
     protected function transform(string $contents): string
     {
         $replacements = [
+            'namespace Laraverse\\LaravelAuth\\Http\\Controllers\\Admin;' => 'namespace App\\Http\\Controllers\\Admin;',
+            'Laraverse\\LaravelAuth\\Http\\Controllers\\Admin\\' => 'App\\Http\\Controllers\\Admin\\',
             'namespace Laraverse\\LaravelAuth\\Http\\Controllers;' => 'namespace App\\Http\\Controllers\\Auth;',
             'Laraverse\\LaravelAuth\\Http\\Controllers\\' => 'App\\Http\\Controllers\\Auth\\',
             'namespace Laraverse\\LaravelAuth\\Http\\Traits;' => 'namespace App\\Traits;',
@@ -211,11 +213,15 @@ return [
 
     'guard' => env('LARAVERSE_AUTH_GUARD', 'sanctum'),
 
-    'route_prefix' => env('LARAVERSE_AUTH_PREFIX', 'api/auth'),
+    'route_prefix' => env('LARAVERSE_AUTH_PREFIX', 'api/v1/auth'),
 
     'route_middleware' => ['api'],
 
     'token_name' => env('LARAVERSE_AUTH_TOKEN_NAME', 'auth-token'),
+
+    'token_expiration_minutes' => env('LARAVERSE_AUTH_TOKEN_EXPIRATION', 10080),
+
+    'token_abilities' => ['*'],
 
     'default_role' => env('LARAVERSE_AUTH_DEFAULT_ROLE', 'user'),
 
@@ -286,6 +292,12 @@ class AuthApiServiceProvider extends ServiceProvider
             'sanctum.guard' => [],
         ]);
 
+        $tokenExpiration = config('laravel-auth.token_expiration_minutes');
+
+        if ($tokenExpiration !== null) {
+            config(['sanctum.expiration' => (int) $tokenExpiration]);
+        }
+
         if ($this->app->bound(\Spatie\Permission\PermissionRegistrar::class)) {
             $this->app->make(\Spatie\Permission\PermissionRegistrar::class)
                 ->setPermissionClass(Permission::class)
@@ -303,7 +315,7 @@ class AuthApiServiceProvider extends ServiceProvider
         }
 
         Route::middleware(config('laravel-auth.route_middleware', ['api']))
-            ->prefix(config('laravel-auth.route_prefix', 'api/auth'))
+            ->prefix(config('laravel-auth.route_prefix', 'api/v1/auth'))
             ->group(base_path('routes/auth.php'));
     }
 }
@@ -314,7 +326,7 @@ PHP;
     /**
      * @return array<int, string>
      */
-    protected function publishTests(): array
+    protected function publishSanctumTests(): array
     {
         $published = [];
 
@@ -323,12 +335,10 @@ PHP;
             base_path('tests/AuthTestCase.php')
         );
 
-        foreach ($this->files->files($this->packagePath('tests/Feature')) as $file) {
-            $published[] = $this->writeTransformedFile(
-                $file->getPathname(),
-                base_path('tests/Feature/Auth/'.$file->getFilename())
-            );
-        }
+        $published[] = $this->writeTransformedFile(
+            $this->packagePath('tests/Feature/AuthApiTest.php'),
+            base_path('tests/Feature/Auth/AuthApiTest.php')
+        );
 
         $published[] = $this->writeTransformedFile(
             $this->packagePath('tests/Pest.host.php'),
@@ -336,6 +346,14 @@ PHP;
         );
 
         return array_filter($published);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function publishTests(): array
+    {
+        return $this->publishSanctumTests();
     }
 
     protected function registerApplicationProvider(): void

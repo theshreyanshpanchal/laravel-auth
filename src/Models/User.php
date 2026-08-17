@@ -31,6 +31,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'name',
         'email',
         'password',
+        'last_login_at',
+        'must_change_password',
     ];
 
     protected $hidden = [
@@ -42,6 +44,8 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'must_change_password' => 'boolean',
             'password' => 'hashed',
             'deleted_at' => 'datetime',
         ];

@@ -57,6 +57,10 @@ class PasswordService
         $user->forceFill([
             'password' => $password,
         ])->save();
+
+        if (method_exists($user, 'tokens')) {
+            $user->tokens()->delete();
+        }
     }
 
     /**

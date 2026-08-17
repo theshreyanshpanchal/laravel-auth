@@ -2,7 +2,7 @@
     "name": "laraverse/laravel-auth",
     "description": "Laravel Sanctum authentication APIs with OTP verification, soft deletes, and JSON-driven RBAC.",
     "type": "library",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "license": "MIT",
     "keywords": [
         "laravel",
