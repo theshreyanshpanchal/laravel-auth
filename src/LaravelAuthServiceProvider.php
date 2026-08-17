@@ -22,6 +22,10 @@ class LaravelAuthServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->booted(function () {
+            if (! config('laravel-auth.load_package_routes', true)) {
+                return;
+            }
+
             config([
                 'permission.models.permission' => Permission::class,
                 'permission.models.role' => Role::class,
@@ -36,9 +40,12 @@ class LaravelAuthServiceProvider extends ServiceProvider
 
         $this->registerPublishing();
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-        $this->registerMiddleware();
         $this->registerCommands();
-        $this->registerRoutes();
+
+        if (config('laravel-auth.load_package_routes', true)) {
+            $this->registerMiddleware();
+            $this->registerRoutes();
+        }
     }
 
     protected function registerPublishing(): void

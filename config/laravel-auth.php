@@ -16,6 +16,8 @@ return [
 
     'rbac_json_path' => null,
 
+    'load_package_routes' => true,
+
     'otp' => [
         'length' => 6,
         'ttl_minutes' => 10,

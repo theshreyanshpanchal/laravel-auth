@@ -5,9 +5,9 @@ Laravel Sanctum token APIs with 6-digit OTP email verification, OTP password res
 ## Requirements
 
 - PHP 8.2+
-- Laravel 11 or 12
-- [laravel/sanctum](https://github.com/laravel/sanctum) ^4
-- [spatie/laravel-permission](https://github.com/spatie/laravel-permission) ^6
+- Laravel 11, 12, or 13
+- [laravel/sanctum](https://github.com/laravel/sanctum) ^4 or ^5
+- [spatie/laravel-permission](https://github.com/spatie/laravel-permission) ^6, ^7, or ^8
 
 Those packages are required by this library and must be installed in the host app.
 
@@ -16,26 +16,67 @@ Those packages are required by this library and must be installed in the host ap
 ```bash
 composer require laraverse/laravel-auth
 php artisan publish:sanctum-auth
-php artisan migrate --seed
+php artisan publish:session-auth --force
+php artisan migrate
+php artisan db:seed --class=Database\\Seeders\\LaravelAuthSeeder
 ```
 
-`publish:sanctum-auth` publishes config, migrations, RBAC JSON, and seeders.
+### `publish:sanctum-auth`
 
-Optional flags:
+Publishes package config, migrations, RBAC JSON, and seeders. Optional flags:
 
 ```bash
 php artisan publish:sanctum-auth --migrate --seed
 ```
 
-`--seed` runs `Laraverse\LaravelAuth\Database\Seeders\LaravelAuthSeeder`. After publishing seeders, you can also run the copies under `Database\Seeders`.
+`--seed` runs `Laraverse\LaravelAuth\Database\Seeders\LaravelAuthSeeder` until you publish application seeders.
+
+Do not publish Sanctum’s `personal_access_tokens` migration if that table already exists.
+
+### `publish:session-auth`
+
+Copies **all auth and RBAC source into the host app** (namespaces become `App\...`) so the code lives in your project instead of only under `vendor/`. Use `--force` to overwrite existing files.
 
 ```bash
-php artisan db:seed --class=Laraverse\\LaravelAuth\\Database\\Seeders\\LaravelAuthSeeder
+php artisan publish:session-auth --force
 ```
+
+This publishes:
+
+| Destination | What |
+|---|---|
+| `app/Http/Controllers/Auth/` | Register, login, logout, email OTP, password, profile |
+| `app/Http/Requests/` | Form requests |
+| `app/Http/Resources/UserResource.php` | API user resource |
+| `app/Http/Middleware/` | `RoleMiddleware`, `PermissionMiddleware` |
+| `routes/auth.php` | Auth API routes (`/api/auth/...`) |
+| `app/Services/` | `AuthService`, `OtpService`, `PasswordService`, `ProfileService`, `RoleAndPermissionService` |
+| `app/Notifications/` | Email verification and password-reset OTP mails |
+| `app/Traits/ApiResponse.php` | JSON response helper |
+| `app/Concerns/HasUserPermissions.php` | Direct-permission checks |
+| `app/Enums/` | `UserRole`, `OtpPurpose` |
+| `app/Models/` | `User`, `Role`, `Permission`, `Otp` |
+| `app/Docs/roles_and_permissions.json` | RBAC JSON |
+| `app/Console/Commands/PermissionAssignCommand.php` | `permission:assign` |
+| `database/migrations/` | Users (if missing), permissions/roles, soft deletes, otps |
+| `database/seeders/` | `PermissionSeeder`, `RoleSeeder`, `LaravelAuthSeeder` |
+| `database/factories/UserFactory.php` | User factory |
+| `config/laravel-auth.php` | App `User` model; `load_package_routes` is `false` |
+| `app/Providers/AuthApiServiceProvider.php` | Loads `routes/auth.php`, middleware, Spatie models |
+
+It also registers `AuthApiServiceProvider` in `bootstrap/providers.php`. After this command, package routes are disabled so only the published files handle auth.
+
+Then seed with:
+
+```bash
+php artisan db:seed --class=Database\\Seeders\\LaravelAuthSeeder
+```
+
+`--force` overwrites `app/Models/User.php`. Review that file after publishing.
 
 ## User model
 
-Add Sanctum, Spatie roles, soft deletes, package permissions, and email verification:
+If you do **not** run `publish:session-auth`, add these traits to your User model:
 
 ```php
 use Illuminate\Auth\MustVerifyEmail;
@@ -52,6 +93,8 @@ class User extends Authenticatable implements MustVerifyEmailContract
 }
 ```
 
+After `publish:session-auth`, use the published `App\Models\User` (traits come from `App\Concerns`).
+
 ## Auth guard
 
 In `config/auth.php`, use a Sanctum guard (this package defaults `laravel-auth.guard` to `sanctum`):
@@ -67,22 +110,24 @@ In `config/auth.php`, use a Sanctum guard (this package defaults `laravel-auth.g
 
 Set `LARAVERSE_AUTH_GUARD=sanctum` in `.env` if you override the default.
 
-Point the users provider at this package user model (or set `LARAVERSE_AUTH_USER_MODEL` to your own class that uses the traits below):
+Point the users provider at `App\Models\User` after publishing, or at the package model:
 
 ```php
 'providers' => [
     'users' => [
         'driver' => 'eloquent',
-        'model' => \Laraverse\LaravelAuth\Models\User::class,
+        'model' => \App\Models\User::class,
     ],
 ],
 ```
 
-Run `php artisan db:seed --class=Laraverse\\LaravelAuth\\Database\\Seeders\\LaravelAuthSeeder` **before** registering users so the `user` role and permissions exist.
+Seed roles and permissions **before** registering users.
 
 ## API
 
 Prefix: `api/auth` (`LARAVERSE_AUTH_PREFIX`). Guest routes need no token. Protected routes use `Authorization: Bearer {token}`.
+
+Routes live in `routes/auth.php` after `publish:session-auth`.
 
 | Method | Path | Body | Auth |
 |---|---|---|---|
@@ -163,7 +208,3 @@ Error (`ApiResponse::errorResponse`):
   }
 }
 ```
-
-## Session auth
-
-`php artisan publish:session-auth` is a stub. Session/web auth is not implemented. Use Sanctum (`publish:sanctum-auth`).
