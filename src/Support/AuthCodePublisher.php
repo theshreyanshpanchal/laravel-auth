@@ -73,6 +73,7 @@ class AuthCodePublisher
         );
 
         $this->registerApplicationProvider();
+        $this->pointAuthUserModel();
 
         return array_values(array_filter($published));
     }
@@ -311,6 +312,28 @@ PHP;
                 $contents
             )
         );
+    }
+
+    protected function pointAuthUserModel(): void
+    {
+        $path = config_path('auth.php');
+
+        if (! $this->files->exists($path)) {
+            return;
+        }
+
+        $contents = $this->files->get($path);
+
+        $updated = preg_replace(
+            "/'model'\s*=>\s*env\(\s*'AUTH_MODEL'\s*,\s*[^)]+\)/",
+            "'model' => env('AUTH_MODEL', App\\Models\\User::class)",
+            $contents,
+            1
+        );
+
+        if (is_string($updated) && $updated !== $contents) {
+            $this->files->put($path, $updated);
+        }
     }
 
     protected function packagePath(string $path = ''): string

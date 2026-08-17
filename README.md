@@ -74,6 +74,20 @@ php artisan db:seed --class=Database\\Seeders\\LaravelAuthSeeder
 
 `--force` overwrites `app/Models/User.php`. Review that file after publishing.
 
+## Remove the package after publishing
+
+Yes — the app can keep working **without** `laraverse/laravel-auth` once the code is published.
+
+`publish:session-auth` copies auth/RBAC into `app/` and `routes/auth.php`, registers `AuthApiServiceProvider`, and adds **laravel/sanctum** and **spatie/laravel-permission** to the host `composer.json` (so Composer does not delete them when you remove this package).
+
+Then:
+
+```bash
+composer remove laraverse/laravel-auth
+```
+
+Do **not** remove Sanctum or Spatie. Auth APIs, OTP, and RBAC then run only from your published files.
+
 ## User model
 
 If you do **not** run `publish:session-auth`, add these traits to your User model:
