@@ -1,0 +1,15 @@
+{
+  "modules": [
+    {"display_name": "Dashboard", "name": "dashboard", "description": "To show dashboard module", "depends_on": [], "order": 1},
+    {"display_name": "Profile", "name": "profile", "description": "To show profile module", "depends_on": [], "order": 2}
+  ],
+  "permissions": [
+    {"display_name": "Dashboard", "name": "dashboard", "description": "To show dashboard", "module": "dashboard", "can_disabled": "0", "is_module_default_permission": "1", "tags": ["User Portal", "Admin Portal"], "guard_name": "web"},
+    {"display_name": "View profile", "name": "view-profile", "description": "To view profile", "module": "profile", "can_disabled": "0", "is_module_default_permission": "1", "tags": ["User Portal", "Admin Portal"], "guard_name": "web"},
+    {"display_name": "Update profile", "name": "update-profile", "description": "To update profile", "module": "profile", "can_disabled": "0", "is_module_default_permission": "0", "tags": ["User Portal", "Admin Portal"], "guard_name": "web"}
+  ],
+  "roles": [
+    {"display_name": "Admin", "name": "admin", "description": "Admin role", "permissions": ["dashboard", "view-profile", "update-profile"]},
+    {"display_name": "User", "name": "user", "description": "User role", "permissions": ["dashboard", "view-profile", "update-profile"]}
+  ]
+}
