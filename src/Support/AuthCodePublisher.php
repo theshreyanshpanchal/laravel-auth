@@ -43,6 +43,11 @@ class AuthCodePublisher
             app_path('Docs/roles_and_permissions.json')
         );
 
+        $published[] = $this->copyFile(
+            $this->packagePath('resources/postman/Laravel-Auth.postman_collection.json'),
+            base_path('postman/Laravel-Auth.postman_collection.json')
+        );
+
         $published[] = $this->writeFile(
             config_path('laravel-auth.php'),
             $this->applicationConfig()

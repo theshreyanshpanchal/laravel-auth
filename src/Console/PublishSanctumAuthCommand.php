@@ -22,6 +22,7 @@ class PublishSanctumAuthCommand extends Command
             'laravel-auth-migrations',
             'laravel-auth-rbac',
             'laravel-auth-seeders',
+            'laravel-auth-postman',
         ] as $tag) {
             $this->call('vendor:publish', [
                 '--tag' => $tag,

@@ -63,6 +63,7 @@ This publishes:
 | `database/factories/UserFactory.php` | User factory |
 | `config/laravel-auth.php` | App `User` model; `load_package_routes` is `false` |
 | `app/Providers/AuthApiServiceProvider.php` | Loads `routes/auth.php`, middleware, Spatie models |
+| `postman/Laravel-Auth.postman_collection.json` | Postman collection for all auth APIs |
 
 It also registers `AuthApiServiceProvider` in `bootstrap/providers.php`. After this command, package routes are disabled so only the published files handle auth.
 
@@ -222,3 +223,13 @@ Error (`ApiResponse::errorResponse`):
   }
 }
 ```
+
+## Postman
+
+After `publish:sanctum-auth` or `publish:session-auth`, import:
+
+`postman/Laravel-Auth.postman_collection.json`
+
+In Postman: **Import → File** and select that JSON.
+
+Collection variables: `base_url` (default `http://localhost:8000`), `email`, `password`, `otp`, `token`. Login saves `token` automatically. Put OTP codes from `storage/logs/laravel.log` when `MAIL_MAILER=log`.

@@ -1,0 +1,223 @@
+{
+    "info": {
+        "_postman_id": "laraverse-laravel-auth-apis",
+        "name": "Laravel Auth APIs",
+        "description": "Sanctum auth APIs: register with 6-digit OTP, login, password reset OTP, profile, and account delete.\n\n1. Set `base_url` (default http://localhost:8000).\n2. Register, then copy the OTP from `storage/logs/laravel.log` (MAIL_MAILER=log) into `otp`.\n3. Verify email, then Login — `token` is saved automatically.\n4. Use authenticated requests.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        { "key": "base_url", "value": "http://localhost:8000" },
+        { "key": "token", "value": "" },
+        { "key": "name", "value": "Test User" },
+        { "key": "email", "value": "test@example.com" },
+        { "key": "password", "value": "password123" },
+        { "key": "otp", "value": "" }
+    ],
+    "item": [
+        {
+            "name": "Guest",
+            "item": [
+                {
+                    "name": "Register",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/register",
+                        "description": "Creates an unverified user and emails a 6-digit OTP. No token is returned."
+                    }
+                },
+                {
+                    "name": "Verify email OTP",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/email/verify",
+                        "description": "Set `otp` from the verification email / laravel.log, then send."
+                    }
+                },
+                {
+                    "name": "Resend verification OTP",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{email}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/email/resend"
+                    }
+                },
+                {
+                    "name": "Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    const json = pm.response.json();",
+                                    "    const token = json?.data?.token;",
+                                    "    if (token) {",
+                                    "        pm.collectionVariables.set('token', token);",
+                                    "    }",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/login",
+                        "description": "Requires a verified email. Saves `token` on the collection."
+                    }
+                },
+                {
+                    "name": "Forgot password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{email}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/forgot-password",
+                        "description": "Emails a 6-digit password-reset OTP."
+                    }
+                },
+                {
+                    "name": "Reset password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{email}}\",\n  \"otp\": \"{{otp}}\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/reset-password",
+                        "description": "Set `otp` from the reset email / laravel.log."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Authenticated",
+            "item": [
+                {
+                    "name": "Get profile",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+                        },
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" }
+                        ],
+                        "url": "{{base_url}}/api/auth/profile"
+                    }
+                },
+                {
+                    "name": "Update profile",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"{{name}}\",\n  \"email\": \"{{email}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/profile",
+                        "description": "Changing email clears verification and sends a new OTP."
+                    }
+                },
+                {
+                    "name": "Change password",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"current_password\": \"{{password}}\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\"\n}"
+                        },
+                        "url": "{{base_url}}/api/auth/password"
+                    }
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+                        },
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" }
+                        ],
+                        "url": "{{base_url}}/api/auth/logout",
+                        "description": "Revokes the current Sanctum token."
+                    }
+                },
+                {
+                    "name": "Delete account",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" }
+                        ],
+                        "url": "{{base_url}}/api/auth/account",
+                        "description": "Soft-deletes the user and revokes tokens."
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -69,6 +69,10 @@ class LaravelAuthServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../database/seeders' => database_path('seeders'),
         ], 'laravel-auth-seeders');
+
+        $this->publishes([
+            __DIR__.'/../resources/postman/Laravel-Auth.postman_collection.json' => base_path('postman/Laravel-Auth.postman_collection.json'),
+        ], 'laravel-auth-postman');
     }
 
     protected function registerMiddleware(): void
