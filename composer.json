@@ -2,7 +2,7 @@
     "name": "laraverse/laravel-auth",
     "description": "Laravel Sanctum authentication APIs with OTP verification, soft deletes, and JSON-driven RBAC.",
     "type": "library",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "license": "MIT",
     "keywords": [
         "laravel",
@@ -13,13 +13,13 @@
     ],
     "require": {
         "php": "^8.2",
-        "illuminate/console": "^11.0|^12.0",
-        "illuminate/database": "^11.0|^12.0",
-        "illuminate/http": "^11.0|^12.0",
-        "illuminate/notifications": "^11.0|^12.0",
-        "illuminate/support": "^11.0|^12.0",
-        "laravel/sanctum": "^4.0",
-        "spatie/laravel-permission": "^6.0"
+        "illuminate/console": "^11.0|^12.0|^13.0",
+        "illuminate/database": "^11.0|^12.0|^13.0",
+        "illuminate/http": "^11.0|^12.0|^13.0",
+        "illuminate/notifications": "^11.0|^12.0|^13.0",
+        "illuminate/support": "^11.0|^12.0|^13.0",
+        "laravel/sanctum": "^4.0|^5.0",
+        "spatie/laravel-permission": "^6.0|^7.0|^8.0"
     },
     "autoload": {
         "psr-4": {
